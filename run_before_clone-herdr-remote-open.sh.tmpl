@@ -1,0 +1,20 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/bash
+# Clones the private herdr-remote-open mod that
+# ~/.config/herdr-app/mods/remote-open links to. Runs on every apply and
+# returns at once when the clone exists. Without a signed-in gh it prints a
+# note and succeeds, so a fresh machine's first apply is not blocked; a later
+# apply clones it.
+set -e
+
+dest="$HOME/personal/herdr-remote-open"
+[ -d "$dest" ] && exit 0
+
+if ! command -v gh >/dev/null 2>&1 || ! gh auth status >/dev/null 2>&1; then
+  echo "herdr-remote-open: gh not signed in, skipping clone (run 'gh auth login', then chezmoi apply)"
+  exit 0
+fi
+
+mkdir -p "$HOME/personal"
+gh repo clone aahoughton/herdr-remote-open "$dest"
+{{ end -}}

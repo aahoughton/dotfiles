@@ -229,6 +229,12 @@ delete the appended block.
   `.claude/settings.local.json`, so the set of gated repos stays out of this
   public tree. This repo is the exception: it opts in from its committed
   `.claude/settings.json`. The script's header has the JSON and the reasoning.
+- `dot_config/herdr-app/mods/symlink_remote-open.tmpl` (macOS) — links Herdr's
+  `remote-open` mod to `~/personal/herdr-remote-open`, a private repo that
+  `run_before_clone-herdr-remote-open.sh.tmpl` clones with `gh` when missing. The
+  mod opens remote terminals' file links on this Mac. Link handlers need a
+  personal layout, so once per machine, with Herdr open:
+  `herdr-app do layout.clone --name main --as herdr-remote`.
 - `personal/`, `src/`, `tmp/` — empty directories created on every machine, kept
   by `.keep`.
 - `Desktop/` — symlinks to `$HOME` and `~/tmp` for reachability from file dialogs.
