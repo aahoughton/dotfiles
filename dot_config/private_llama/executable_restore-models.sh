@@ -75,7 +75,7 @@ for name in "${names[@]}"; do
     archive_dir="$archive_root/$repo/$rev_short/$quant"
     echo "== $name ($repo @ $rev_short, $quant)"
 
-    while IFS=' ' read -r fname want; do
+    while IFS=' ' read -r fname want repo_path; do
         dest="$active_dir/$fname"
 
         if [ "$FORCE" = false ] && verify "$dest" "$want"; then
@@ -102,7 +102,16 @@ for name in "${names[@]}"; do
             echo "  download $fname from $repo@$rev"
             # One file per invocation: passing several filenames with --include
             # silently downloads only the first and still exits 0.
-            hf download "$repo" "$fname" --revision "$rev" --local-dir "$active_dir"
+            if [ "$repo_path" = "$fname" ]; then
+                hf download "$repo" "$fname" --revision "$rev" --local-dir "$active_dir"
+            else
+                # hf recreates the repo's directories under --local-dir, so
+                # fetch into a staging directory and move the file into place.
+                stage="$active_dir/.hf-stage"
+                hf download "$repo" "$repo_path" --revision "$rev" --local-dir "$stage"
+                mv "$stage/$repo_path" "$dest"
+                rm -rf "$stage"
+            fi
         fi
 
         if verify "$dest" "$want"; then
@@ -111,7 +120,7 @@ for name in "${names[@]}"; do
             echo "  FAIL     $fname checksum mismatch after restore" >&2
             failed=1
         fi
-    done < <(yq -r "$sel | .files[] | [.name, .sha256] | join(\" \")" "$LOCK")
+    done < <(yq -r "$sel | .files[] | [.name, .sha256, .repo_path // .name] | join(\" \")" "$LOCK")
 done
 
 exit "$failed"

@@ -32,6 +32,10 @@ min_llama_cpp: "0.7.0"
 #   spec_draft_n_max  MTP draft budget, tuned per model (see llama-serve.sh)
 #   reasoning         optional; passed as --reasoning (on, off, auto). A
 #                     request can still turn thinking on or off itself.
+#
+# files: name is the file name in the model's directory here and in the
+# archive. repo_path is its path in the Hugging Face repo, needed only when
+# the repo keeps the file in a subdirectory.
 
 models:
   - name: swift-qwen3.8-27b
@@ -109,3 +113,38 @@ models:
         role: mmproj
         bytes: 902822240
         sha256: 1921a36a85aee56cd2abd27f46701802c9d85a33474792e600df6c3b282a135d
+
+  - name: qwen4-35b-a3b
+    role: candidate
+    # Mixture of experts like Ornith, on the Qwen4 architecture (qwen4exp).
+    # The second file holds only the per-layer n-gram embedding table; llama.cpp
+    # finds it from the first. Every quant carries the MTP head.
+    repo: unsloth/Qwen4-35B-A3B-GGUF
+    revision: 85a51187d937d87d799be9a10fa30732ee31432c
+    revision_short: 85a51187d937
+    quant: UD-Q4_K_XL
+    upstream_repo: Qwen/Qwen4-35B-A3B
+    # The GGUF repo does not record which upstream revision it was converted
+    # from. This is the upstream revision current when the GGUFs were fetched.
+    upstream_revision: 849378c8db0d4537b7c6731738147378729d8920
+    license: Apache-2.0
+    arch: qwen4exp
+    sampling:
+      temperature: 1.0
+      top_p: 0.95
+      top_k: 20
+    files:
+      - name: Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
+        repo_path: UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
+        role: weights
+        bytes: 24719106144
+        sha256: c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8
+      - name: Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf
+        repo_path: UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf
+        role: ngram-table
+        bytes: 11520258240
+        sha256: 419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4
+      - name: mmproj-F16.gguf
+        role: mmproj
+        bytes: 899283200
+        sha256: 3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6
