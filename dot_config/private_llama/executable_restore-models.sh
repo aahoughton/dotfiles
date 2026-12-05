@@ -108,7 +108,7 @@ for name in "${names[@]}"; do
                 # hf recreates the repo's directories under --local-dir, so
                 # fetch into a staging directory and move the file into place.
                 stage="$active_dir/.hf-stage"
-                hf download "$repo" "$repo_path" --revision "$rev" --local-dir "$stage"
+                hf download "$repo" "$repo_path" --revision "$rev" --local-dir "$stage" || { rm -rf "$stage"; exit 1; }
                 mv "$stage/$repo_path" "$dest"
                 rm -rf "$stage"
             fi

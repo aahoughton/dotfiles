@@ -100,6 +100,11 @@ model_dir="$active_root/$repo/$rev/$quant"
 weights="$model_dir/$(field '.files[] | select(.role == "weights") | .name')"
 mmproj="$model_dir/$(field '.files[] | select(.role == "mmproj") | .name')"
 
+# Every file the lock lists, not only the two named on the command line: a
+# split model's later files are loaded by llama-server from the first.
+while IFS= read -r f; do
+    [ -f "$model_dir/$f" ] || { echo "error: missing $model_dir/$f (run restore-models.sh)" >&2; exit 1; }
+done < <(field '.files[].name')
 for f in "$weights" "$mmproj"; do
     [ -f "$f" ] || { echo "error: missing $f (run restore-models.sh)" >&2; exit 1; }
 done
