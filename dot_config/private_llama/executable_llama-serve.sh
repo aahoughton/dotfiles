@@ -91,6 +91,7 @@ temp=$(field .sampling.temperature); require sampling.temperature "$temp"
 top_p=$(field .sampling.top_p);   require sampling.top_p "$top_p"
 top_k=$(field .sampling.top_k);   require sampling.top_k "$top_k"
 draft_n=$(field .serve.spec_draft_n_max); require serve.spec_draft_n_max "$draft_n"
+min_p=$(field .sampling.min_p)
 reasoning=$(field .serve.reasoning)
 if [ -z "$PORT" ]; then PORT=$(field .serve.port); require serve.port "$PORT"; fi
 if [ -z "$CTX" ]; then CTX=$(field .serve.ctx); require serve.ctx "$CTX"; fi
@@ -103,19 +104,22 @@ for f in "$weights" "$mmproj"; do
     [ -f "$f" ] || { echo "error: missing $f (run restore-models.sh)" >&2; exit 1; }
 done
 
-# Flags verified against llama.cpp 0.9.0 (build 12110) with Ornith 1.5
-# 35B-A3B Q8_0 (chat) and Swift Qwen3.8 27B Q8_0 (code).
+# Flags verified against llama.cpp 1.1.1 (build 12977) with Ornith 1.5
+# 35B-A3B Q8_0 (chat) and Qwen4-35B-A3B UD-Q4_K_XL (code).
 #   --n-gpu-layers 999      offload everything to Metal
 #   --flash-attn on         required for the cache-type settings below to pay off
 #   --jinja                 use the model's own chat template for tool calling
 #   --temp/--top-p/--top-k  the model's sampling block from the lock file
+#   --min-p                 the model's sampling.min_p, when set. Unset leaves
+#       llama-server's own default in place.
 #   --image-min-tokens 1024 Qwen-VL needs at least this many tokens per image.
 #       Below it the vision path does not error, it confabulates: on Swift
 #       Qwen, a 1082x400 document page budgeted ~440 tokens produced entirely
 #       invented field values that looked plausible. With this flag, Ornith
 #       read all seven fields of a page that size exactly in 5 of 6 runs (the
 #       sixth dropped a hyphen from a name), and every run returned null for a
-#       field the page did not have.
+#       field the page did not have. Qwen4 read the same seven fields exactly
+#       in 3 of 3 runs.
 #
 #   --parallel 1            one slot owns the whole context window.
 #       Left at its default, llama-server picks 4 slots and unifies the KV
@@ -137,8 +141,8 @@ done
 #       code, prose and outline prompts (1024 tokens, thinking off, 3 runs
 #       each): no MTP 96 t/s, n=1 117 (acceptance 0.76), n=2 121 (0.62), n=3
 #       115 (0.50), n=4 111, n=5 102, n=6 94. Code alone is flat from n=2 to
-#       n=4 (132-135); prose and outlines fall off past n=2. Swift Qwen's
-#       numbers are in the lock file.
+#       n=4 (132-135); prose and outlines fall off past n=2. The code
+#       model's numbers are in the lock file.
 #
 # --cache-reuse is deliberately absent: llama-server disables it when an mmproj
 # is loaded ("cache_reuse is not supported by multimodal"), so passing it only
@@ -156,8 +160,8 @@ done
 # recurrent state), with 2 kv heads and k/v length 256, so KV costs 20
 # KiB/token at f16: 5 GiB at 262144, on top of 38 GB of weights. The whole
 # server measured 48 GiB RSS. Measured tg on a 900-token completion: 119 t/s at
-# depth 0, 97 at 28k, 80 at 58k, 47 at 206k, with no cliff. Swift Qwen's
-# sizing is in the lock file.
+# depth 0, 97 at 28k, 80 at 58k, 47 at 206k, with no cliff. The code
+# model's sizing is in the lock file.
 cmd=(
     llama-server
     --model "$weights"
@@ -177,6 +181,10 @@ cmd=(
     --spec-type draft-mtp
     --spec-draft-n-max "$draft_n"
 )
+
+if [ -n "$min_p" ] && [ "$min_p" != null ]; then
+    cmd+=(--min-p "$min_p")
+fi
 
 if [ -n "$reasoning" ] && [ "$reasoning" != null ]; then
     cmd+=(--reasoning "$reasoning")

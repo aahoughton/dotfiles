@@ -77,7 +77,7 @@ pass 2 on (pass 1 runs before the machine has its name).
      generated itself, which pass 2 replaces, so those records can no longer be
      decrypted. `atuin store purge` deletes them.
 8. **Server only:** Local LLM, two servers: chat (Ornith, port 8080, with
-   web search and llama-server's web UI) and code (Swift Qwen, port 8081, for
+   web search and llama-server's web UI) and code (Qwen4, port 8081, for
    pi). `models.lock.yaml` assigns each model its role, port and settings.
    `~/.config/llama/`, pi's model and MCP config in `~/.pi/agent/`, the API
    key (from 1Password item `llama-api-key`) and the `local.llama-agent` and
@@ -85,7 +85,7 @@ pass 2 on (pass 1 runs before the machine has its name).
    - Every other machine also gets pi's providers, pointed at this server
      through the tailnet exposure below, and the API key. pi's search tools
      (`~/.pi/agent/mcp.json`) are server-only: they need this machine's SearXNG.
-   - Restore the weights (~70 GB, archive first, falling back to Hugging Face,
+   - Restore the weights (~105 GB, archive first, falling back to Hugging Face,
      SHA-256 verified against `models.lock.yaml`): `~/.config/llama/restore-models.sh`
    - `local.llama-agent` runs `llama-agent.sh` (the chat server plus the step 9
      tools); `local.llama-code` runs `llama-serve.sh -r code`. Both start at
